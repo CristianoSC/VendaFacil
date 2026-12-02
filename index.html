@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#163b35">
+  <meta name="description" content="VendaFácil — loja e gestão de vendas">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>VendaFácil</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brandmark">V</span><span>VendaFácil</span></a>
+    <div id="connection" class="connection">Modo de configuração</div>
+    <button id="logoutBtn" class="secondary hidden">Sair</button>
+  </header>
+  <main class="wrap">
+    <section id="setupNotice" class="notice">
+      <strong>Configure sua loja para começar.</strong>
+      <p>Este pacote já contém o aplicativo e o banco de dados. Para ativar login e sincronização entre aparelhos, siga o arquivo <b>CONFIGURACAO.md</b> e informe as chaves públicas do seu projeto Supabase no painel abaixo.</p>
+      <div class="setup-grid">
+        <label>URL do Supabase<input id="supabaseUrl" placeholder="https://seu-projeto.supabase.co"></label>
+        <label>Chave pública (anon/publishable)<input id="supabaseKey" placeholder="sb_publishable_... ou chave anon" type="password"></label>
+      </div>
+      <button id="connectBtn">Conectar banco de dados</button>
+      <small>As configurações ficam salvas neste navegador. Nunca use a chave service_role aqui.</small>
+    </section>
+
+    <section id="authPanel" class="panel hidden">
+      <div class="tabs"><button data-tab="login" class="tab active">Entrar</button><button data-tab="signup" class="tab">Criar conta</button></div>
+      <form id="loginForm" class="form">
+        <h2>Acesse sua conta</h2>
+        <label>E-mail<input id="loginEmail" type="email" required autocomplete="email"></label>
+        <label>Senha<input id="loginPassword" type="password" required autocomplete="current-password"></label>
+        <button>Entrar</button>
+      </form>
+      <form id="signupForm" class="form hidden">
+        <h2>Crie sua conta de cliente</h2>
+        <label>Nome<input id="signupName" required maxlength="100"></label>
+        <label>E-mail<input id="signupEmail" type="email" required autocomplete="email"></label>
+        <label>Senha (mínimo 8 caracteres)<input id="signupPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+        <button>Criar conta</button>
+        <small>Novas contas recebem automaticamente o perfil de cliente. Somente o administrador pode promover funcionários.</small>
+      </form>
+    </section>
+
+    <section id="appPanel" class="hidden">
+      <div class="welcome">
+        <div><p class="eyebrow">PAINEL DA LOJA</p><h1 id="welcomeTitle">Olá!</h1><p id="roleLabel" class="muted"></p></div>
+        <div class="role-pill" id="rolePill">Cliente</div>
+      </div>
+      <nav id="nav" class="nav">
+        <button data-view="catalog" class="navbtn active">Catálogo</button>
+        <button data-view="cart" class="navbtn">Carrinho <span id="cartCount">0</span></button>
+        <button data-view="orders" class="navbtn">Pedidos</button>
+        <button data-view="products" class="navbtn staff-only hidden">Produtos</button>
+        <button data-view="operations" class="navbtn staff-only hidden">Operação</button>
+        <button data-view="admin" class="navbtn admin-only hidden">Administração</button>
+      </nav>
+
+      <section id="view-catalog" class="view">
+        <div class="section-head"><div><h2>Produtos</h2><p class="muted">Escolha seus produtos e adicione ao carrinho.</p></div><input id="productSearch" class="search" placeholder="Buscar produto ou marca..."></div>
+        <div id="catalogGrid" class="product-grid"></div>
+      </section>
+
+      <section id="view-cart" class="view hidden">
+        <h2>Seu carrinho</h2><div id="cartItems"></div>
+        <div class="checkout panel"><div class="section-head"><div><h3>Resumo</h3><p class="muted">O pedido será registrado após validação do estoque.</p></div><strong id="cartTotal" class="total">R$ 0,00</strong></div>
+          <label>Observações<textarea id="orderNotes" rows="2" placeholder="Informações adicionais (opcional)"></textarea></label>
+          <button id="checkoutBtn">Finalizar pedido</button>
+        </div>
+      </section>
+
+      <section id="view-orders" class="view hidden"><h2>Pedidos</h2><div id="ordersList"></div></section>
+
+      <section id="view-products" class="view hidden">
+        <div class="section-head"><div><h2>Cadastro de produtos</h2><p class="muted">Cadastre itens do Grupo Boticário e de outras marcas.</p></div></div>
+        <form id="productForm" class="panel form product-form">
+          <input id="editProductId" type="hidden">
+          <div class="form-grid">
+            <label>Nome do produto<input id="pName" required maxlength="160"></label>
+            <label>Marca<input id="pBrand" placeholder="Ex.: O Boticário, Eudora, Quem Disse, Berenice?"></label>
+            <label>Categoria<input id="pCategory" placeholder="Perfume, maquiagem, cuidados..."></label>
+            <label>SKU / código<input id="pSku"></label>
+            <label>Preço de venda (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label>
+            <label class="admin-only">Custo (R$)<input id="pCost" type="number" min="0" step="0.01" value="0"></label>
+            <label>Estoque<input id="pStock" type="number" min="0" step="1" value="0" required></label>
+            <label>Volume / tamanho<input id="pSize" placeholder="Ex.: 100 ml"></label>
+            <label class="wide">URL da imagem<input id="pImage" type="url" placeholder="https://..."></label>
+            <label class="wide">Descrição<textarea id="pDescription" rows="2"></textarea></label>
+          </div>
+          <div class="actions"><button type="submit">Salvar produto</button><button id="clearProduct" type="button" class="secondary">Limpar</button></div>
+        </form>
+        <div class="panel">
+          <h3>Importar catálogo por planilha</h3>
+          <p class="muted">Importe uma planilha CSV criada a partir de dados que você tenha autorização para usar. O VendaFácil não acessa sua conta Boticário nem copia dados automaticamente.</p>
+          <p><a href="./modelo-catalogo.csv" download>Baixar modelo CSV</a></p>
+          <label>Arquivo CSV<input id="catalogCsv" type="file" accept=".csv,text/csv"></label>
+          <button id="importCsvBtn" type="button" class="secondary">Importar produtos</button>
+          <small>Campos: name, brand, category, sku, price, stock, size, image_url, description, cost. Use ponto para casas decimais nos valores (ex.: 89.90). A coluna cost é opcional e só é importada pelo administrador.</small>
+        </div>
+        <div id="manageProducts"></div>
+      </section>
+
+      <section id="view-operations" class="view hidden"><h2>Operação de pedidos</h2><p class="muted">Funcionários podem atualizar o andamento dos pedidos.</p><div id="operationsList"></div></section>
+
+      <section id="view-admin" class="view hidden">
+        <h2>Administração</h2>
+        <div id="stats" class="stats"></div>
+        <div class="panel"><h3>Usuários e permissões</h3><p class="muted">Promova clientes a funcionário ou administrador. Não compartilhe contas.</p><div id="usersList"></div></div>
+        <div class="panel"><h3>Despesas</h3>
+          <form id="expenseForm" class="inline-form"><input id="expenseDescription" placeholder="Descrição" required><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Valor R$" required><button>Registrar despesa</button></form>
+          <div id="expensesList"></div>
+        </div>
+        <div class="panel"><h3>Exportação</h3><button id="exportBtn" class="secondary">Baixar relatório CSV de produtos e pedidos</button></div>
+      </section>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <footer>VendaFácil · Gestão e loja em um só lugar</footer>
+  <script src="./config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
