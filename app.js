@@ -51,6 +51,21 @@ function renderNfeRows(){
   document.querySelectorAll("[data-nfe]").forEach(el=>el.onchange=()=>{nfeDraftRows[Number(el.dataset.i)][el.dataset.nfe]=el.value;});
   document.querySelectorAll("[data-nfe-remove]").forEach(el=>el.onclick=()=>{nfeDraftRows.splice(Number(el.dataset.nfeRemove),1);renderNfeRows()});
 }
+function getNfeProductSection(lines){
+ const section=[];let active=false;
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/\\s+/g," ").trim();
+ for(const raw of lines){
+  const line=String(raw||"").trim(),n=norm(line);
+  if(!active){
+   if(n.includes("DADOS DO PRODUTO")&&n.includes("SERVICO")){active=true;continue;}
+   if(n.includes("DADOS DO PRODUTO/SERVICO")||n.includes("DADOS DO PRODUTO SERVICO")){active=true;continue;}
+   continue;
+  }
+  if(n.includes("DADOS ADICIONAIS")||n.includes("INFORMACOES COMPLEMENTARES")||n.includes("RESERVADO AO FISCO"))break;
+  section.push(line);
+ }
+ return section;
+}
 function detectNfeProducts(lines){
  const found=[],seen=new Set();
  const units=new Set(["UN","UND","UNID","PC","PÇ","PCA","CX","KIT","JG","FR","LT","ML","KG","G","PAR"]);
@@ -95,7 +110,7 @@ $("readNfeBtn").onclick=async()=>{
   $("nfeStatus").textContent="Lendo o PDF neste navegador...";
   const bytes=await file.arrayBuffer();const pdf=await pdfjs.getDocument({data:bytes}).promise;const allLines=[];
  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];for(const item of content.items){if(!item.str?.trim())continue;const y=item.transform?.[5]??0;const parts=String(item.str).split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean);for(const part of parts){let g=groups.find(x=>Math.abs(x.y-y)<4.5);if(!g){g={y,items:[]};groups.push(g);}g.items.push({x:item.transform?.[4]??0,s:part});}}groups.sort((x,y)=>y.y-x.y);for(const g of groups){const line=g.items.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim();if(line)allLines.push(line);}}
- nfeDraftRows=detectNfeProducts(allLines);const detected=nfeDraftRows.length;if(!detected)nfeDraftRows=[{name:"",sku:"",stock:1,cost:0,reference:"",price:""}];renderNfeRows();$("nfeReview").classList.remove("hidden");$("nfeStatus").textContent="PDF lido: "+pdf.numPages+" página(s). "+(detected||"Nenhuma")+" linha(s) reconhecida(s)."+(detected?"" :" Confira a disposição dos itens e, se necessário, adicione-os manualmente.");
+ const productLines=getNfeProductSection(allLines);nfeDraftRows=detectNfeProducts(productLines);const detected=nfeDraftRows.length;if(!detected)nfeDraftRows=[{name:"",sku:"",stock:1,cost:0,reference:"",price:""}];renderNfeRows();$("nfeReview").classList.remove("hidden");$("nfeStatus").textContent="PDF lido: "+pdf.numPages+" página(s). "+(detected||"Nenhuma")+" linha(s) reconhecida(s)."+(detected?"" :" Confira a disposição dos itens e, se necessário, adicione-os manualmente.");
  }catch(e){$("nfeStatus").textContent="Não foi possível ler este PDF: "+e.message;toast("Falha na leitura da nota fiscal.");}finally{btn.disabled=false;}
 };
 $("addNfeRow").onclick=()=>{nfeDraftRows.push({name:"",sku:"",stock:1,cost:0,reference:"",price:""});renderNfeRows()};
