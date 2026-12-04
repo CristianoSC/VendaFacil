@@ -44,6 +44,12 @@ alter table public.orders add column if not exists discount_total numeric(12,2) 
 alter table public.order_items add column if not exists reference_unit_price numeric(12,2) not null default 0;
 update public.order_items oi set reference_unit_price=oi.unit_price where reference_unit_price=0;
 
+do $ begin
+ if not exists (select 1 from pg_constraint where conname='products_reference_not_below_sale') then
+  alter table public.products add constraint products_reference_not_below_sale check(reference_price>=price);
+ end if;
+end $;
+
 create table if not exists public.expenses (
  id uuid primary key default gen_random_uuid(), description text not null,
  amount numeric(12,2) not null check(amount>0), created_at timestamptz not null default now(),
