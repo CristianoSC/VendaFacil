@@ -67,7 +67,7 @@
 
       <section id="view-cart" class="view hidden">
         <h2>Seu carrinho</h2><div id="cartItems"></div>
-        <div class="checkout panel"><div class="section-head"><div><h3>Resumo</h3><p class="muted">O pedido será registrado após validação do estoque.</p></div><strong id="cartTotal" class="total">R$ 0,00</strong></div>
+        <div class="checkout panel"><div class="section-head"><div><h3>Resumo</h3><p class="muted">O pedido será registrado após validação do estoque.</p></div><strong id="cartTotal" class="total">R$ 0,00</strong></div><p>Desconto promocional: <strong id="cartDiscount">R$ 0,00</strong></p>
           <label>Observações<textarea id="orderNotes" rows="2" placeholder="Informações adicionais (opcional)"></textarea></label>
           <button id="checkoutBtn">Finalizar pedido</button>
         </div>
@@ -84,7 +84,7 @@
             <label>Marca<input id="pBrand" placeholder="Ex.: O Boticário, Eudora, Quem Disse, Berenice?"></label>
             <label>Categoria<input id="pCategory" placeholder="Perfume, maquiagem, cuidados..."></label>
             <label>SKU / código<input id="pSku"></label>
-            <label>Preço de venda (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label>
+            <label>Preço de referência (R$)<input id="pReferencePrice" type="number" min="0.01" step="0.01" required><small>Preço normal ou valor de referência divulgado pelo Grupo.</small></label><label>Preço de venda (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required><small>Preço que o cliente efetivamente pagará.</small></label>
             <label class="admin-only">Custo (R$)<input id="pCost" type="number" min="0" step="0.01" value="0"></label>
             <label>Estoque<input id="pStock" type="number" min="0" step="1" value="0" required></label>
             <label>Volume / tamanho<input id="pSize" placeholder="Ex.: 100 ml"></label>
@@ -99,7 +99,7 @@
           <p><button id="downloadCsvTemplate" type="button" class="secondary">Baixar modelo CSV</button></p>
           <label>Arquivo CSV<input id="catalogCsv" type="file" accept=".csv,text/csv"></label>
           <button id="importCsvBtn" type="button" class="secondary">Importar produtos</button>
-          <small>Campos: name, brand, category, sku, price, stock, size, image_url, description, cost. Use ponto para casas decimais nos valores (ex.: 89.90). A coluna cost é opcional e só é importada pelo administrador.</small>
+          <small>Campos: name, brand, category, sku, reference_price, price, stock, size, image_url, description, cost. reference_price é o valor de referência; price é o preço de venda; cost é o custo de compra e só é importado pelo administrador.</small>
         </div>
         <div id="manageProducts"></div>
       </section>
