@@ -10,6 +10,7 @@ create table if not exists public.profiles (
 );
 create table if not exists public.products (
  id uuid primary key default gen_random_uuid(), name text not null,
+ reference_price numeric(12,2) not null default 0 check(reference_price>=0),
  brand text not null default '', category text not null default '', sku text unique,
  description text not null default '', size text not null default '', image_url text,
  price numeric(12,2) not null check(price>=0), stock integer not null default 0 check(stock>=0),
@@ -25,14 +26,22 @@ do $$ begin
    execute 'alter table public.products drop column cost';
  end if;
 end $$;
+alter table public.products add column if not exists reference_price numeric(12,2);
+update public.products set reference_price=price where reference_price is null;
+alter table public.products alter column reference_price set not null;
+alter table public.products alter column reference_price set default 0;
+alter table public.orders add column if not exists discount_total numeric(12,2) not null default 0;
+alter table public.order_items add column if not exists reference_unit_price numeric(12,2) not null default 0;
+update public.order_items oi set reference_unit_price=oi.unit_price where reference_unit_price=0;
+
 create table if not exists public.orders (
  id uuid primary key default gen_random_uuid(), customer_id uuid not null references public.profiles(id),
  status text not null default 'pending' check(status in ('pending','confirmed','preparing','ready','completed','cancelled')),
- total numeric(12,2) not null default 0, notes text not null default '', created_at timestamptz not null default now()
+ total numeric(12,2) not null default 0, discount_total numeric(12,2) not null default 0, notes text not null default '', created_at timestamptz not null default now()
 );
 create table if not exists public.order_items (
  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
- product_id uuid references public.products(id), quantity integer not null check(quantity>0), unit_price numeric(12,2) not null check(unit_price>=0)
+ product_id uuid references public.products(id), quantity integer not null check(quantity>0), unit_price numeric(12,2) not null check(unit_price>=0), reference_unit_price numeric(12,2) not null default 0 check(reference_unit_price>=0)
 );
 create table if not exists public.expenses (
  id uuid primary key default gen_random_uuid(), description text not null,
@@ -103,7 +112,7 @@ create policy "expenses admin delete" on public.expenses for delete to authentic
 create or replace function public.place_order(p_items jsonb,p_notes text default '') returns uuid
 language plpgsql security definer set search_path=public,pg_temp
 as $$
-declare v_order uuid; v_total numeric(12,2):=0; v_item jsonb; v_pid uuid; v_qty int; v_price numeric(12,2); v_stock int;
+declare v_order uuid; v_total numeric(12,2):=0; v_reference_total numeric(12,2):=0; v_discount numeric(12,2):=0; v_item jsonb; v_pid uuid; v_qty int; v_price numeric(12,2); v_reference numeric(12,2); v_stock int;
 begin
  if auth.uid() is null then raise exception 'Faça login para realizar o pedido.'; end if;
  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then raise exception 'Carrinho inválido.'; end if;
@@ -113,16 +122,18 @@ begin
  for v_item in select * from jsonb_array_elements(p_items) loop
    v_pid := (v_item->>'product_id')::uuid; v_qty := (v_item->>'quantity')::int;
    if v_qty is null or v_qty<1 or v_qty>99 then raise exception 'Quantidade inválida.'; end if;
-   select price,stock into v_price,v_stock from public.products where id=v_pid and active=true for update;
+   select price,reference_price,stock into v_price,v_reference,v_stock from public.products where id=v_pid and active=true for update;
    if not found then raise exception 'Produto indisponível.'; end if;
    if v_stock<v_qty then raise exception 'Estoque insuficiente para um dos produtos.'; end if;
-   v_total:=v_total+(v_price*v_qty);
+   if v_reference<v_price then raise exception 'Preço de referência inválido para um dos produtos.'; end if;
+   v_total:=v_total+(v_price*v_qty); v_reference_total:=v_reference_total+(v_reference*v_qty);
  end loop;
- insert into public.orders(customer_id,total,notes) values(auth.uid(),v_total,coalesce(p_notes,'')) returning id into v_order;
+ v_discount:=greatest(0,v_reference_total-v_total);
+ insert into public.orders(customer_id,total,discount_total,notes) values(auth.uid(),v_total,v_discount,coalesce(p_notes,'')) returning id into v_order;
  for v_item in select * from jsonb_array_elements(p_items) loop
    v_pid := (v_item->>'product_id')::uuid; v_qty := (v_item->>'quantity')::int;
-   select price into v_price from public.products where id=v_pid;
-   insert into public.order_items(order_id,product_id,quantity,unit_price) values(v_order,v_pid,v_qty,v_price);
+   select price,reference_price into v_price,v_reference from public.products where id=v_pid;
+   insert into public.order_items(order_id,product_id,quantity,unit_price,reference_unit_price) values(v_order,v_pid,v_qty,v_price,v_reference);
    update public.products set stock=stock-v_qty,updated_at=now() where id=v_pid;
  end loop;
  return v_order;
