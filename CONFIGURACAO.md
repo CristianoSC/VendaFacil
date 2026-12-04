@@ -71,3 +71,7 @@ where email='SEU_EMAIL_DE_CADASTRO';
 
 ## Arquivos no repositório
 `index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, ícones, `_headers` e `supabase.sql`. O modelo CSV é gerado pelo aplicativo; não é necessário manter um arquivo de configuração com credenciais no repositório.
+
+
+### Formas de pagamento
+No fechamento do pedido, o cliente pode selecionar **A combinar**, Pix, dinheiro ou cartão. A escolha fica registrada no pedido e aparece no histórico, na área administrativa e na exportação CSV. A opção “A combinar” permite acertar a forma de pagamento diretamente com o cliente; o aplicativo não processa pagamentos nem cobra automaticamente.
