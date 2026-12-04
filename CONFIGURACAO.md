@@ -75,3 +75,11 @@ where email='SEU_EMAIL_DE_CADASTRO';
 
 ### Formas de pagamento
 No fechamento do pedido, o cliente pode selecionar **A combinar**, Pix, dinheiro ou cartão. A escolha fica registrada no pedido e aparece no histórico, na área administrativa e na exportação CSV. A opção “A combinar” permite acertar a forma de pagamento diretamente com o cliente; o aplicativo não processa pagamentos nem cobra automaticamente.
+
+
+## Validação de clientes e parcelamento
+- Novos cadastros começam como **não validados**.
+- Em Administração → usuários, o administrador define **Cadastro validado: Sim/Não**.
+- Somente clientes com cadastro validado visualizam e podem selecionar **A combinar**. O banco também bloqueia essa forma de pagamento para contas não validadas.
+- Na opção **A combinar**, pedidos acima de R$ 100,00 podem ser parcelados. O aplicativo calcula as opções possíveis e não permite parcela inferior a R$ 50,00. Exemplo: pedido de R$ 150,00 permite 2x de R$ 75,00 ou 3x de R$ 50,00.
+- O parcelamento é registrado no pedido. O VendaFácil não cobra nem processa as parcelas; o acerto é feito diretamente com o cliente.
