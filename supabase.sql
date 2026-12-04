@@ -40,18 +40,18 @@ create table if not exists public.orders (
  total numeric(12,2) not null default 0, discount_total numeric(12,2) not null default 0, notes text not null default '', created_at timestamptz not null default now()
 );
 alter table public.orders add column if not exists payment_method text not null default 'a_combinar';
-do $ begin
+do $$ begin
  if not exists (select 1 from pg_constraint where conname='orders_payment_method_valid') then
   alter table public.orders add constraint orders_payment_method_valid check(payment_method in ('a_combinar','pix','dinheiro','cartao'));
  end if;
-end $;
+end $$;
 
 alter table public.orders add column if not exists installments integer not null default 1;
-do $ begin
+do $$ begin
  if not exists (select 1 from pg_constraint where conname='orders_installments_valid') then
   alter table public.orders add constraint orders_installments_valid check(installments between 1 and 99);
  end if;
-end $;
+end $$;
 
 create table if not exists public.order_items (
  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
