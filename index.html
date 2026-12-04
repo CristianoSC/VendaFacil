@@ -96,7 +96,7 @@
         <div class="panel">
           <h3>Importar catálogo por planilha</h3>
           <p class="muted">Importe uma planilha CSV criada a partir de dados que você tenha autorização para usar. O VendaFácil não acessa sua conta Boticário nem copia dados automaticamente.</p>
-          <p><a href="./modelo-catalogo.csv" download>Baixar modelo CSV</a></p>
+          <p><button id="downloadCsvTemplate" type="button" class="secondary">Baixar modelo CSV</button></p>
           <label>Arquivo CSV<input id="catalogCsv" type="file" accept=".csv,text/csv"></label>
           <button id="importCsvBtn" type="button" class="secondary">Importar produtos</button>
           <small>Campos: name, brand, category, sku, price, stock, size, image_url, description, cost. Use ponto para casas decimais nos valores (ex.: 89.90). A coluna cost é opcional e só é importada pelo administrador.</small>
@@ -120,7 +120,6 @@
     <div id="toast" class="toast" role="status"></div>
   </main>
   <footer>VendaFácil · Gestão e loja em um só lugar</footer>
-  <script src="./config.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
