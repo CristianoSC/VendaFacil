@@ -30,9 +30,6 @@ alter table public.products add column if not exists reference_price numeric(12,
 update public.products set reference_price=price where reference_price is null;
 alter table public.products alter column reference_price set not null;
 alter table public.products alter column reference_price set default 0;
-alter table public.orders add column if not exists discount_total numeric(12,2) not null default 0;
-alter table public.order_items add column if not exists reference_unit_price numeric(12,2) not null default 0;
-update public.order_items oi set reference_unit_price=oi.unit_price where reference_unit_price=0;
 
 create table if not exists public.orders (
  id uuid primary key default gen_random_uuid(), customer_id uuid not null references public.profiles(id),
@@ -43,6 +40,10 @@ create table if not exists public.order_items (
  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
  product_id uuid references public.products(id), quantity integer not null check(quantity>0), unit_price numeric(12,2) not null check(unit_price>=0), reference_unit_price numeric(12,2) not null default 0 check(reference_unit_price>=0)
 );
+alter table public.orders add column if not exists discount_total numeric(12,2) not null default 0;
+alter table public.order_items add column if not exists reference_unit_price numeric(12,2) not null default 0;
+update public.order_items oi set reference_unit_price=oi.unit_price where reference_unit_price=0;
+
 create table if not exists public.expenses (
  id uuid primary key default gen_random_uuid(), description text not null,
  amount numeric(12,2) not null check(amount>0), created_at timestamptz not null default now(),
