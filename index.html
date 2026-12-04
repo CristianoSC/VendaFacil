@@ -141,7 +141,30 @@
       anonKey: "sb_publishable_t8PRvLhyvBnDYO1gZPIsDw_zYBaRKM-"
     };
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    (function () {
+      const cdns = [
+        ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js", "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"],
+        ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"],
+        ["https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js", "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js"]
+      ];
+      function loadPdf(index) {
+        if (index >= cdns.length) {
+          console.error("VendaFácil: não foi possível carregar PDF.js de nenhum CDN.");
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = cdns[index][0];
+        script.onload = function () {
+          if (window.pdfjsLib) window.VENDAFACIL_PDF_WORKER = cdns[index][1];
+          else loadPdf(index + 1);
+        };
+        script.onerror = function () { loadPdf(index + 1); };
+        document.head.appendChild(script);
+      }
+      loadPdf(0);
+    })();
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
