@@ -53,21 +53,26 @@ function renderNfeRows(){
 }
 function getNfeProductSection(pages){
  const section=[];
- const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/\\s+/g," ").trim();
+ const isProductStart=line=>{
+  const n=norm(line);
+  return /^(?:\\d{1,3}\\s+)?\\d{4,8}\\s+.+\\s+(?:\\d{4}\\.\\d{2}\\.\\d{2}|\\b\\d{8}\\b)(?:\\s|$)/.test(n);
+ };
+ const isFooter=n=>n.includes("DADOS ADICIONAIS")||n.includes("INFORMACOES COMPLEMENTARES")||n.includes("RESERVADO AO FISCO");
  for(let p=0;p<pages.length;p++){
   const lines=pages[p]||[];
-  const joined=norm(lines.join(" "));
-  const hasRepeatedHeader=p>0&&joined.includes("COD")&&joined.includes("PROD")&&joined.includes("DESCRICAO")&&joined.includes("NCM")&&joined.includes("CFOP")&&joined.includes("QUANT");
   let active=false;
   for(const raw of lines){
    const line=String(raw||"").trim(),n=norm(line);
    if(!active){
-    if(n.includes("DADOS DO PRODUTO")&&n.includes("SERVICO")){active=true;continue;}
-    if(hasRepeatedHeader&&(n.includes("COD")||n.includes("DESCRICAO")||n.includes("NCM"))){active=true;continue;}
-    if(hasRepeatedHeader&&p>0){active=true;}
-    else continue;
+    if(p===0){
+     if(n.includes("DADOS DO PRODUTO")&&n.includes("SERVICO")){active=true;continue;}
+     continue;
+    }
+    if(!isProductStart(line))continue;
+    active=true;
    }
-   if(n.includes("DADOS ADICIONAIS")||n.includes("INFORMACOES COMPLEMENTARES")||n.includes("RESERVADO AO FISCO"))break;
+   if(isFooter(n))break;
    if(n.includes("COD PROD")||n.includes("DESCRICAO DO PRODUTO")||n.includes("NCM SH CST"))continue;
    section.push(line);
   }
