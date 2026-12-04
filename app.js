@@ -55,26 +55,26 @@ function detectNfeProducts(lines){
  const found=[],seen=new Set();
  const units=new Set(["UN","UND","UNID","PC","PÇ","PCA","CX","KIT","JG","FR","LT","ML","KG","G","PAR"]);
  for(const raw of lines){
-  const line=String(raw).replace(/\\s+/g," ").trim();
+  const line=String(raw).replace(/\s+/g," ").trim();
   if(!line)continue;
-  const m=line.match(/^(?:\\d{1,3}\\s+)?(\\d{4,8})\\s+(.+)$/);
+  const m=line.match(/^(?:\d{1,3}\s+)?(\d{4,8})\s+(.+)$/);
   if(!m)continue;
   const sku=m[1];
   if(seen.has(sku))continue;
   const tokens=m[2].split(" ").filter(Boolean);
   const unitIndex=tokens.findIndex(t=>units.has(t.toUpperCase().replace(/[.,]$/,"")));
   let nameEnd=unitIndex;
-  if(nameEnd<0)nameEnd=tokens.findIndex(t=>/^\\d{8}$/.test(t));
+  if(nameEnd<0)nameEnd=tokens.findIndex(t=>/^\d{8}$/.test(t));
   if(nameEnd<1)continue;
-  const name=tokens.slice(0,nameEnd).join(" ").replace(/\\s+/g," ").trim();
+  const name=tokens.slice(0,nameEnd).join(" ").replace(/\s+/g," ").trim();
   const numeric=[];
   if(unitIndex>=0){
    for(let j=unitIndex+1;j<tokens.length;j++){
-    if(/^\\d+(?:[.,]\\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
+    if(/^\d+(?:[.,]\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
    }
   }else{
    for(let j=nameEnd+1;j<tokens.length;j++){
-    if(/^\\d+(?:[.,]\\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
+    if(/^\d+(?:[.,]\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
    }
   }
   if(name.length<3||numeric.length<3)continue;
