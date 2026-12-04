@@ -53,10 +53,10 @@ function renderNfeRows(){
 }
 function getNfeProductSection(pages){
  const section=[];
- const norm=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/\\s+/g," ").trim();
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
  const isProductStart=line=>{
   const n=norm(line);
-  return /^(?:\\d{1,3}\\s+)?\\d{4,8}\\s+.+\\s+(?:\\d{4}\\.\\d{2}\\.\\d{2}|\\b\\d{8}\\b)(?:\\s|$)/.test(n);
+  return /^(?:\d{1,3}\s+)?\d{4,8}\s+.+\s+(?:\d{4}\.\d{2}\.\d{2}|\b\d{8}\b)(?:\s|$)/.test(n);
  };
  const isFooter=n=>n.includes("DADOS ADICIONAIS")||n.includes("INFORMACOES COMPLEMENTARES")||n.includes("RESERVADO AO FISCO");
  for(let p=0;p<pages.length;p++){
