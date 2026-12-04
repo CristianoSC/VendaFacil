@@ -53,6 +53,12 @@ where email='SEU_EMAIL_DE_CADASTRO';
 - iPhone: abra no Safari, toque em Compartilhar e escolha **Adicionar à Tela de Início**.
 - Computador: use o ícone de instalação do navegador, quando disponível.
 
+## Preços, promoções e privacidade comercial
+- `reference_price` registra o preço normal/de referência (por exemplo, o preço divulgado pelo Grupo Boticário); `price` registra o preço efetivo de venda da loja. O sistema calcula o desconto pela diferença entre eles.
+- A loja pode definir seu próprio preço de venda, inclusive abaixo do preço promocional divulgado pelo Grupo. Atualize o preço de referência e o preço de venda conforme a promoção vigente.
+- O custo de compra fica em tabela separada (`product_costs`), com acesso exclusivo ao administrador pelas políticas RLS. Não é exibido no catálogo nem no pedido do cliente.
+- O cliente vê o preço de venda, o desconto promocional e o total do pedido; nunca vê o custo de aquisição.
+
 ## Segurança, limites e itens ainda não incluídos
 - O banco centraliza os dados; aparelhos conectados ao mesmo projeto compartilham catálogo, contas e pedidos.
 - O aplicativo usa chave pública no navegador e depende das políticas RLS do SQL para proteger os dados.
