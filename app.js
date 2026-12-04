@@ -54,11 +54,11 @@ function renderNfeRows(){
 function detectNfeProducts(lines){
  const found=[];
  const patterns=[
-  /^(\\S{1,24})\\s+(.+?)\\s+(\\d{6,10})\\s+(\\d{1,3})\\s+(\\d{3,4})\\s+([A-Z]{1,5})\\s+([\\d.,]+)\\s+([\\d.,]+)\\s+([\\d.,]+)/i,
-  /^\\d{1,3}\\s+(\\S{1,24})\\s+(.+?)\\s+(\\d{6,10})\\s+(\\d{1,3})\\s+(\\d{3,4})\\s+([A-Z]{1,5})\\s+([\\d.,]+)\\s+([\\d.,]+)\\s+([\\d.,]+)/i
+  /^(\S{1,24})\s+(.+?)\s+(\d{6,10})\s+(\d{1,3})\s+(\d{3,4})\s+([A-Z]{1,5})\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)/i,
+  /^\d{1,3}\s+(\S{1,24})\s+(.+?)\s+(\d{6,10})\s+(\d{1,3})\s+(\d{3,4})\s+([A-Z]{1,5})\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)/i
  ];
  for(const line of lines){
-  const clean=String(line).replace(/\\s+/g," ").trim();
+  const clean=String(line).replace(/\s+/g," ").trim();
   let m=null;
   for(const pattern of patterns){m=clean.match(pattern);if(m)break;}
   if(!m)continue;
