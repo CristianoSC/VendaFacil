@@ -95,6 +95,18 @@
           </div>
           <div class="actions"><button type="submit">Salvar produto</button><button id="clearProduct" type="button" class="secondary">Limpar</button></div>
         </form>
+        <div class="panel" id="nfeImportPanel">
+          <h3>Importar produtos por nota fiscal (PDF)</h3>
+          <p class="muted">Selecione uma nota fiscal em PDF. A leitura é feita neste navegador; confira e complete os dados antes de cadastrar. O preço de venda e o preço de referência devem ser preenchidos por você.</p>
+          <label>Arquivo da nota fiscal (PDF)<input id="nfePdf" type="file" accept="application/pdf,.pdf"></label>
+          <p><button id="readNfeBtn" type="button" class="secondary">Ler nota fiscal</button></p>
+          <p id="nfeStatus" class="muted" role="status"></p>
+          <div id="nfeReview" class="hidden">
+            <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Quantidade</th><th>Custo unitário (R$)</th><th>Referência (R$)</th><th>Venda (R$)</th><th>Ação</th></tr></thead><tbody id="nfeRows"></tbody></table></div>
+            <p><button id="addNfeRow" type="button" class="secondary">Adicionar produto</button> <button id="importNfeRows" type="button">Cadastrar produtos revisados</button></p>
+          </div>
+          <div id="nfeRawWrap" class="hidden"><details><summary>Texto extraído da nota (conferência)</summary><textarea id="nfeRawText" rows="8" readonly></textarea></details></div>
+        </div>
         <div class="panel">
           <h3>Importar catálogo por planilha</h3>
           <p class="muted">Importe uma planilha CSV criada a partir de dados que você tenha autorização para usar. O VendaFácil não acessa sua conta Boticário nem copia dados automaticamente.</p>
