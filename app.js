@@ -53,10 +53,13 @@ function renderNfeRows(){
 function detectNfeProducts(lines){const found=[];for(const line of lines){const m=line.match(/^\s*(\S{1,24})\s+(.+?)\s+\d{8}\s+\d{2,4}\s+\d{4}\s+[A-Z]{1,5}\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)(?:\s|$)/i);if(!m)continue;const qty=nfeNumber(m[3]),unit=nfeNumber(m[4]);if(m[2].trim().length>2&&qty>0)found.push({sku:m[1],name:m[2].trim(),stock:Math.max(0,Math.round(qty)),cost:unit,reference:"",price:""});}return found;}
 $("readNfeBtn").onclick=async()=>{
  const file=$("nfePdf").files[0];if(!file)return toast("Selecione um arquivo PDF primeiro.");
- if(!window.pdfjsLib)return toast("Não foi possível carregar o leitor de PDF. Atualize a página e tente novamente.");
- pdfjsLib.GlobalWorkerOptions.workerSrc=window.VENDAFACIL_PDF_WORKER||"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
- const btn=$("readNfeBtn");btn.disabled=true;$("nfeStatus").textContent="Lendo o PDF neste navegador...";
- try{const bytes=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:bytes}).promise;const allLines=[];
+ const btn=$("readNfeBtn");btn.disabled=true;$("nfeStatus").textContent="Preparando o leitor de PDF...";
+ try{
+  if(window.VENDAFACIL_PDF_READY)await window.VENDAFACIL_PDF_READY;
+  const pdfjs=window.pdfjsLib;if(!pdfjs)throw new Error("O leitor PDF.js não ficou disponível. A rede pode estar bloqueando o acesso aos serviços externos.");
+  pdfjs.GlobalWorkerOptions.workerSrc=window.VENDAFACIL_PDF_WORKER||"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  $("nfeStatus").textContent="Lendo o PDF neste navegador...";
+  const bytes=await file.arrayBuffer();const pdf=await pdfjs.getDocument({data:bytes}).promise;const allLines=[];
  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];for(const item of content.items){if(!item.str?.trim())continue;const y=item.transform?.[5]??0;let g=groups.find(x=>Math.abs(x.y-y)<2.5);if(!g){g={y,items:[]};groups.push(g);}g.items.push({x:item.transform?.[4]??0,s:item.str});}groups.sort((x,y)=>y.y-x.y);for(const g of groups){const line=g.items.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim();if(line)allLines.push(line);}}
  const raw=allLines.join("\n");$("nfeRawText").value=raw;$("nfeRawWrap").classList.remove("hidden");nfeDraftRows=detectNfeProducts(allLines);const detected=nfeDraftRows.length;if(!detected)nfeDraftRows=[{name:"",sku:"",stock:1,cost:0,reference:"",price:""}];renderNfeRows();$("nfeReview").classList.remove("hidden");$("nfeStatus").textContent="PDF lido: "+pdf.numPages+" página(s). "+(detected||"Nenhuma")+" linha(s) reconhecida(s)."+(detected?"":" Use o texto extraído como apoio e preencha as linhas manualmente.");
  }catch(e){$("nfeStatus").textContent="Não foi possível ler este PDF: "+e.message;toast("Falha na leitura da nota fiscal.");}finally{btn.disabled=false;}
