@@ -8,9 +8,10 @@ const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const roleName={admin:"Administrador",staff:"Funcionário",customer:"Cliente"};
 const cfgKey="vendafacil.supabase.config";
 function show(id,on=true){$(id).classList.toggle("hidden",!on)}
-function setView(view){currentView=view;document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));$("view-"+view).classList.remove("hidden");document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="catalog")renderCatalog();if(view==="cart")renderCart();if(view==="orders")loadOrders();if(view==="products")renderManageProducts();if(view==="operations")loadOperations();if(view==="admin")loadAdmin()}
+function clearNfeTemporaryData(){nfeDraftRows=[];const file=$("nfePdf");if(file)file.value="";const review=$("nfeReview");if(review)review.classList.add("hidden");const status=$("nfeStatus");if(status)status.textContent="";const rows=$("nfeRows");if(rows)rows.replaceChildren();}
+function setView(view){if(view!=="products")clearNfeTemporaryData();currentView=view;document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));$("view-"+view).classList.remove("hidden");document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="catalog")renderCatalog();if(view==="cart")renderCart();if(view==="orders")loadOrders();if(view==="products")renderManageProducts();if(view==="operations")loadOperations();if(view==="admin")loadAdmin()}
 function updateRoleUI(){document.querySelectorAll(".staff-only").forEach(x=>x.classList.toggle("hidden",!["admin","staff"].includes(profile.role)));document.querySelectorAll(".admin-only").forEach(x=>x.classList.toggle("hidden",profile.role!=="admin"));$("rolePill").textContent=roleName[profile.role]||"Cliente";$("roleLabel").textContent=roleName[profile.role]||"Cliente"}
-async function connect(url,key){db=createClient(url,key);const {data:{session}}=await db.auth.getSession();$("connection").textContent="Banco conectado";show("setupNotice",false);show("authPanel",!session);if(session){user=session.user;await loadProfile()}db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;if(user){setTimeout(()=>loadProfile().catch(e=>toast(e.message)),0)}else{profile=null;show("appPanel",false);show("authPanel",true);$("logoutBtn").classList.add("hidden")}})}
+async function connect(url,key){db=createClient(url,key);const {data:{session}}=await db.auth.getSession();$("connection").textContent="Banco conectado";show("setupNotice",false);show("authPanel",!session);if(session){user=session.user;await loadProfile()}db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;if(user){setTimeout(()=>loadProfile().catch(e=>toast(e.message)),0)}else{clearNfeTemporaryData();profile=null;show("appPanel",false);show("authPanel",true);$("logoutBtn").classList.add("hidden")}})}
 $("connectBtn").onclick=async()=>{const url=$("supabaseUrl").value.trim(),key=$("supabaseKey").value.trim();if(!url||!key)return toast("Informe a URL e a chave pública.");try{localStorage.setItem(cfgKey,JSON.stringify({url,key}));await connect(url,key)}catch(e){toast("Falha na conexão: "+e.message)}};
 const publicConfig=window.VENDAFACIL_CONFIG||{};
 const saved=localStorage.getItem(cfgKey);
@@ -52,9 +53,9 @@ function renderNfeRows(){
 }
 function detectNfeProducts(lines){
  const found=[];
- const rowPattern=/^\\s*(\\S{1,24})\\s+(.+?)\\s+\\d{8}\\s+\\d{1,3}\\s+\\d{4}\\s+[A-Z]{1,5}\\s+([\\d.,]+)\\s+([\\d.,]+)\\s+([\\d.,]+)(?:\\s|$)/i;
+ const rowPattern=/^\s*(\S{1,24})\s+(.+?)\s+\d{8}\s+\d{1,3}\s+\d{4}\s+[A-Z]{1,5}\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)(?:\s|$)/i;
  for(const line of lines){
-  const m=String(line).replace(/\\s+/g," ").trim().match(rowPattern);
+  const m=String(line).replace(/\s+/g," ").trim().match(rowPattern);
   if(!m)continue;
   const qty=nfeNumber(m[3]),unit=nfeNumber(m[4]);
   if(m[2].trim().length>2&&qty>0&&unit>=0){
@@ -73,7 +74,7 @@ $("readNfeBtn").onclick=async()=>{
   $("nfeStatus").textContent="Lendo o PDF neste navegador...";
   const bytes=await file.arrayBuffer();const pdf=await pdfjs.getDocument({data:bytes}).promise;const allLines=[];
  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];for(const item of content.items){if(!item.str?.trim())continue;const y=item.transform?.[5]??0;let g=groups.find(x=>Math.abs(x.y-y)<2.5);if(!g){g={y,items:[]};groups.push(g);}g.items.push({x:item.transform?.[4]??0,s:item.str});}groups.sort((x,y)=>y.y-x.y);for(const g of groups){const line=g.items.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim();if(line)allLines.push(line);}}
- const raw=allLines.join("\n");$("nfeRawText").value=raw;$("nfeRawWrap").classList.remove("hidden");nfeDraftRows=detectNfeProducts(allLines);const detected=nfeDraftRows.length;if(!detected)nfeDraftRows=[{name:"",sku:"",stock:1,cost:0,reference:"",price:""}];renderNfeRows();$("nfeReview").classList.remove("hidden");$("nfeStatus").textContent="PDF lido: "+pdf.numPages+" página(s). "+(detected||"Nenhuma")+" linha(s) reconhecida(s)."+(detected?"":" Use o texto extraído como apoio e preencha as linhas manualmente.");
+ nfeDraftRows=detectNfeProducts(allLines);const detected=nfeDraftRows.length;if(!detected)nfeDraftRows=[{name:"",sku:"",stock:1,cost:0,reference:"",price:""}];renderNfeRows();$("nfeReview").classList.remove("hidden");$("nfeStatus").textContent="PDF lido: "+pdf.numPages+" página(s). "+(detected||"Nenhuma")+" linha(s) reconhecida(s)."+(detected?"":" Use o texto extraído como apoio e preencha as linhas manualmente.");
  }catch(e){$("nfeStatus").textContent="Não foi possível ler este PDF: "+e.message;toast("Falha na leitura da nota fiscal.");}finally{btn.disabled=false;}
 };
 $("addNfeRow").onclick=()=>{nfeDraftRows.push({name:"",sku:"",stock:1,cost:0,reference:"",price:""});renderNfeRows()};
@@ -83,7 +84,7 @@ $("importNfeRows").onclick=async()=>{
  const payload={name:String(r.name).trim(),brand:"O Boticário",category:"",sku:String(r.sku||"").trim()||null,reference_price:reference,price,stock,size:"",image_url:null,description:"Importado de nota fiscal",active:true};let result;
  if(payload.sku){const {data:existing}=await db.from("products").select("id").eq("sku",payload.sku).maybeSingle();if(existing){result=await db.from("products").update(payload).eq("id",existing.id).select("id").single();if(!result.error)updated++;}else{result=await db.from("products").insert(payload).select("id").single();if(!result.error)added++;}}else{result=await db.from("products").insert(payload).select("id").single();if(!result.error)added++;}
  if(result?.error){failed++;continue;}if(profile.role==="admin"){const {error}=await db.from("product_costs").upsert({product_id:result.data.id,cost});if(error)failed++;}}
- await loadProducts();renderManageProducts();toast("NF-e: "+added+" novos, "+updated+" atualizados, "+failed+" com erro ou dados pendentes.");if(!failed){nfeDraftRows=[];$("nfeReview").classList.add("hidden");$("nfePdf").value="";$("nfeRawWrap").classList.add("hidden");$("nfeStatus").textContent="Importação concluída.";}
+ await loadProducts();renderManageProducts();toast("NF-e: "+added+" novos, "+updated+" atualizados, "+failed+" com erro ou dados pendentes.");if(!failed){nfeDraftRows=[];$("nfeReview").classList.add("hidden");$("nfePdf").value="";$("nfeStatus").textContent="Importação concluída.";}
  }catch(e){toast("Falha ao cadastrar produtos: "+e.message);}finally{btn.disabled=false;}
 };
 function parseCsvNumber(value,fallback=NaN){const raw=String(value??"").trim().replace(/\s/g,"");if(!raw)return fallback;let normalized=raw;if(raw.includes(",")&&raw.includes("."))normalized=raw.replace(/\./g,"").replace(",",".");else if(raw.includes(","))normalized=raw.replace(",",".");const n=Number(normalized);return Number.isFinite(n)?n:fallback;}
