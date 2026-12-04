@@ -57,7 +57,7 @@ $("readNfeBtn").onclick=async()=>{
  try{
   if(window.VENDAFACIL_PDF_READY)await window.VENDAFACIL_PDF_READY;
   const pdfjs=window.pdfjsLib;if(!pdfjs)throw new Error("O leitor PDF.js não ficou disponível. A rede pode estar bloqueando o acesso aos serviços externos.");
-  pdfjs.GlobalWorkerOptions.workerSrc=window.VENDAFACIL_PDF_WORKER||"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdf.worker.min.js",document.baseURI).href;
   $("nfeStatus").textContent="Lendo o PDF neste navegador...";
   const bytes=await file.arrayBuffer();const pdf=await pdfjs.getDocument({data:bytes}).promise;const allLines=[];
  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];for(const item of content.items){if(!item.str?.trim())continue;const y=item.transform?.[5]??0;let g=groups.find(x=>Math.abs(x.y-y)<2.5);if(!g){g={y,items:[]};groups.push(g);}g.items.push({x:item.transform?.[4]??0,s:item.str});}groups.sort((x,y)=>y.y-x.y);for(const g of groups){const line=g.items.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim();if(line)allLines.push(line);}}
