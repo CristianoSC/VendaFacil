@@ -57,6 +57,7 @@ $("importCsvBtn").onclick=async()=>{
       let q;
       if(payload.sku){const {data:existing}=await db.from("products").select("id").eq("sku",payload.sku).maybeSingle();if(existing){q=await db.from("products").update(payload).eq("id",existing.id).select("id").single();if(!q.error)updated++;}else{q=await db.from("products").insert(payload).select("id").single();if(!q.error)added++;}}
       else {q=await db.from("products").insert(payload).select("id").single();if(!q.error)added++;}
+      if(q?.error){failed++;continue;}
       if(profile.role==="admin"&&r.cost!==undefined&&r.cost!==""){const {error}=await db.from("product_costs").upsert({product_id:q.data.id,cost});if(error)failed++;}
     }
     await loadProducts();renderManageProducts();toast(`Importação concluída: ${added} novos, ${updated} atualizados, ${failed} com erro.`);$("catalogCsv").value="";
