@@ -54,9 +54,10 @@ where email='SEU_EMAIL_DE_CADASTRO';
 - Computador: use o ícone de instalação do navegador, quando disponível.
 
 ## Preços, promoções e privacidade comercial
-- `reference_price` registra o preço normal/de referência (por exemplo, o preço divulgado pelo Grupo Boticário); `price` registra o preço efetivo de venda da loja. O sistema calcula o desconto pela diferença entre eles.
+- `reference_price` registra o preço normal/de referência (por exemplo, o preço divulgado pelo Grupo Boticário); `price` registra o preço efetivo de venda da loja. O sistema calcula o desconto pela diferença entre eles. Informe um valor de referência verdadeiro e vigente, sem inflá-lo artificialmente para anunciar desconto.
 - A loja pode definir seu próprio preço de venda, inclusive abaixo do preço promocional divulgado pelo Grupo. Atualize o preço de referência e o preço de venda conforme a promoção vigente.
 - O custo de compra fica em tabela separada (`product_costs`), com acesso exclusivo ao administrador pelas políticas RLS. Não é exibido no catálogo nem no pedido do cliente.
+- Na instalação/atualização do banco, o SQL ajusta referências antigas vazias ou zeradas para o preço de venda e aplica uma proteção para que novos produtos sem referência informada usem o próprio preço de venda.
 - O cliente vê o preço de venda, o desconto promocional e o total do pedido; nunca vê o custo de aquisição.
 
 ## Segurança, limites e itens ainda não incluídos
