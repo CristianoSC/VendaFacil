@@ -1,57 +1,62 @@
-# VendaFácil — instalação e ativação
+# VendaFácil — configuração e ativação
 
-## O que está entregue
-Aplicativo web responsivo com estrutura PWA instalável, autenticação Supabase, catálogo público, cadastro de clientes, carrinho, criação de pedidos com validação transacional de preço/estoque, histórico de pedidos, área de produtos para equipe, operação de pedidos, gestão de usuários e despesas para administrador e exportação CSV.
+## Situação do projeto
+O repositório GitHub guarda o código-fonte. O Supabase fornece banco de dados e autenticação. A Cloudflare hospeda a aplicação web/PWA. A publicação e a sincronização entre aparelhos só estarão ativas depois de concluir as etapas abaixo.
 
-## 1. Criar o banco gratuito
+**Importante:** por decisão de segurança e organização, estes arquivos não ficam na raiz do repositório público: `config.js`, `supabase.sql` e `modelo-catalogo.csv`.
+- A URL e a chave pública do Supabase são informadas na tela inicial e ficam salvas no navegador/aparelho.
+- O SQL é executado separadamente no SQL Editor do Supabase, usando o arquivo `VendaFacil-supabase-atualizado.sql` fornecido fora do GitHub.
+- O modelo CSV é gerado pelo próprio aplicativo no botão **Baixar modelo CSV**.
 
-Use o plano Free para iniciar. Ele é adequado para testes e uma operação pequena, mas não oferece garantia de disponibilidade nem backups automáticos; não o trate como infraestrutura crítica sem cópias de segurança próprias.
+## 1. Configurar o Supabase
+1. Abra seu projeto no Supabase (o plano Free pode servir para iniciar).
+2. Abra **SQL Editor**.
+3. Cole e execute todo o conteúdo do arquivo SQL fornecido separadamente. Não envie esse arquivo ao repositório público.
+4. Em **Project Settings → API** (ou **Connect**), copie a **Project URL** e a chave pública **publishable** ou **anon** legada.
+5. Nunca use `service_role`, `sb_secret`, senha ou token privado no aplicativo.
 
-1. Crie uma conta no Supabase e um projeto.
-2. No projeto, abra **SQL Editor** e execute todo o conteúdo de `supabase.sql`.
-3. Em **Project Settings → API** (ou Connect), copie a Project URL e a chave pública `anon`/`publishable`.
-4. Nunca copie a chave `service_role`/secret para o aplicativo.
+## 2. Publicar pela Cloudflare usando o GitHub
+1. Mantenha o repositório `CristianoSC/VendaFacil` e a branch `main`.
+2. Na Cloudflare, conecte o repositório em **Workers & Pages** e configure hospedagem de arquivos estáticos.
+3. Use a raiz do repositório como diretório do projeto e diretório de saída dos arquivos estáticos, conforme os campos disponíveis.
+4. Se houver **Build command**, deixe vazio quando permitido. Não crie API token nem variável de ambiente para o Supabase nesta etapa.
+5. Conclua a implantação e aguarde a Cloudflare fornecer o endereço HTTPS.
 
-## 2. Publicar gratuitamente sem abandonar o GitHub
-1. Crie um repositório no GitHub e envie todos os arquivos desta pasta para a raiz. O GitHub continua sendo o local do código.
-2. Crie uma conta gratuita na Cloudflare e abra **Workers & Pages → Create → Pages → Connect to Git**.
-3. Conecte o GitHub e selecione o repositório VendaFácil. Escolha implantação de site estático; use `exit 0` como comando de build e `.` como diretório de saída; mantenha o diretório raiz do projeto como padrão (raiz do repositório).
-4. Publique. A Cloudflare fornecerá um endereço HTTPS `*.pages.dev`. O arquivo `_headers` já acompanha a configuração de cabeçalhos de segurança.
-5. A Cloudflare Pages oferece plano Free; os limites atuais incluem até 500 builds/mês e 20.000 arquivos por projeto. Confira os limites oficiais antes de crescer.
+A interface da Cloudflare pode variar entre Pages e Workers Builds. Se a tela não oferecer claramente publicação de arquivos estáticos, pare e informe os campos exibidos; não invente comandos nem preencha valores de token.
 
-**Por que não GitHub Pages ou Supabase Storage?** Os termos oficiais do GitHub proíbem usar Pages como hospedagem gratuita para operar um negócio online ou e-commerce. O Supabase Storage serve arquivos, mas a documentação informa que arquivos HTML são entregues como texto simples, não como página executável. O GitHub permanece como repositório e o Supabase como banco/autenticação; a Cloudflare Pages é apenas a hospedagem estática adicional necessária para publicar o site corretamente.
+## 3. Conectar o aplicativo ao banco
+1. Abra o endereço HTTPS publicado.
+2. Na tela **Configure sua loja**, informe a Project URL e a chave pública publishable/anon.
+3. Clique em **Conectar banco de dados**. A configuração fica salva somente naquele navegador/aparelho; em outro celular, repita essa conexão uma vez.
+4. Crie sua conta em **Criar conta**. Novas contas recebem o perfil de cliente.
+5. No Supabase → SQL Editor, promova sua conta inicial a administrador, substituindo o e-mail pelo usado no cadastro:
 
-## 3. Conectar e criar administrador
-1. Abra `config.js` no repositório e preencha `url` com a Project URL e `anonKey` com a chave pública `sb_publishable_...` (ou `anon` legada). Faça commit e aguarde a Cloudflare publicar. Assim a configuração vale para todos os visitantes; não é necessário digitar a chave em cada aparelho. A tela manual continua disponível para testes locais.
-2. Nunca coloque em `config.js` a chave `service_role`, `sb_secret`, senhas ou tokens privados. A chave anon/publishable é pública e depende de RLS ativa.
-3. Abra o VendaFácil publicado e crie sua conta pelo botão **Criar conta**. Confirme o e-mail caso a confirmação esteja habilitada.
-4. No Supabase → SQL Editor, execute o comando abaixo substituindo pelo e-mail da sua conta:
-   `update public.profiles set role='admin' where email='seu-email@exemplo.com';`
-5. Saia e entre novamente no app. A área Administração estará disponível.
-6. Cadastre produtos manualmente ou use a área **Importar catálogo por planilha**. Baixe `modelo-catalogo.csv`, preencha com produtos e preços que você tenha autorização para utilizar e importe. SKU existente atualiza o produto; SKU novo cria um produto. A coluna `cost` é importada somente pelo administrador.
-7. Para produtos Boticário, consulte o portal/app de revendedor e o Catálogo Digital oficial. Não foi localizada API/exportação pública autorizada para sincronizar automaticamente o catálogo completo; portanto, não automatize login, scraping ou cópia em massa sem autorização do Grupo Boticário.
-8. Antes de abrir o cadastro ao público, configure proteção contra abuso/captcha nas opções de autenticação do Supabase e revise as opções de confirmação de e-mail.
+```sql
+update public.profiles
+set role='admin'
+where email='SEU_EMAIL_DE_CADASTRO';
+```
 
-## 4. Instalar no celular
+6. Saia e entre novamente. A área Administração deverá aparecer se o SQL e a promoção tiverem sido executados corretamente.
+
+## 4. Produtos e catálogo
+1. Na área Produtos, clique em **Baixar modelo CSV** para gerar uma planilha de exemplo.
+2. Preencha os produtos e importe o CSV no aplicativo. Use dados, imagens e descrições que você tenha autorização para utilizar.
+3. O VendaFácil não acessa automaticamente a conta/portal de revendedor do Grupo Boticário. Não foi confirmada uma API pública autorizada para sincronização automática do catálogo.
+
+## 5. Instalar no celular
 - Android: abra o endereço HTTPS no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**.
 - iPhone: abra no Safari, toque em Compartilhar e escolha **Adicionar à Tela de Início**.
 - Computador: use o ícone de instalação do navegador, quando disponível.
 
-## Segurança e operação
-- O banco centralizado sincroniza contas e aparelhos conectados ao mesmo projeto.
-- RLS limita leitura de pedidos aos seus clientes e equipe; custos de produtos ficam em tabela privada acessível apenas ao administrador; novos cadastros recebem papel `customer`.
-- A primeira conta não vira administradora automaticamente: faça a promoção pelo SQL acima.
-- Preços e estoque dos pedidos são recalculados/validados no banco por uma função transacional; funcionários alteram apenas o status via RPC, sem permissão para alterar total/cliente.
-- O custo de aquisição fica separado dos dados públicos do catálogo e só o administrador pode consultá-lo. A chave pública é apropriada para frontend somente porque as políticas RLS estão ativadas. Nunca exponha `service_role`.
-- O cache offline guarda apenas os arquivos básicos da interface. Pedidos, login e alterações exigem internet.
-- O pacote não inclui gateway de pagamento, Pix automático, cartão, emissão fiscal, cálculo de frete, API oficial do Grupo Boticário nem sincronização de estoque com fornecedor. A importação CSV é manual e depende de dados obtidos legitimamente.
-- Custos de processamento de pagamento, domínio próprio, excedentes/upgrade do banco e serviços externos podem existir. Planos gratuitos têm limites e não são garantia de operação comercial em escala.
-- Relatórios são gerenciais e não substituem sistema contábil/fiscal.
+## Segurança, limites e itens ainda não incluídos
+- O banco centraliza os dados; aparelhos conectados ao mesmo projeto compartilham catálogo, contas e pedidos.
+- O aplicativo usa chave pública no navegador e depende das políticas RLS do SQL para proteger os dados.
+- Nunca exponha `service_role`, `sb_secret`, senhas ou tokens privados.
+- O cache offline guarda apenas os arquivos básicos da interface. Login, pedidos e alterações precisam de internet.
+- Ainda não há gateway de pagamento, Pix automático, cartão, emissão fiscal, cálculo de frete ou integração oficial com o Grupo Boticário.
+- Planos gratuitos têm limites e não garantem disponibilidade, backup automático ou operação comercial em escala. Domínio próprio, pagamentos, frete, serviços fiscais e excedentes podem gerar custos.
+- Relatórios são gerenciais e não substituem controle contábil/fiscal.
 
-## Arquivos
-- `index.html`, `styles.css`, `app.js`: interface e lógica. `config.js`: configuração pública global do Supabase. `modelo-catalogo.csv`: modelo de importação de produtos.
-- `supabase.sql`: estrutura do banco, políticas e função segura de pedidos.
-- `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`: instalação PWA e cache da interface. `_headers`: cabeçalhos HTTP de segurança para Cloudflare Pages.
-
-## Limitação importante desta entrega
-Este é um pacote-fonte revisado para configuração e publicação, não um serviço já hospedado ou certificado para produção. A sincronização multiaparelho só começa depois de criar/configurar o projeto Supabase e publicar o site. Não há credenciais externas embutidas.
+## Arquivos no repositório
+`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, ícones e `_headers`. Os arquivos SQL e cópias locais de configuração permanecem fora do repositório público.
