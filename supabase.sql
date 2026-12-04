@@ -44,22 +44,22 @@ alter table public.orders add column if not exists discount_total numeric(12,2) 
 alter table public.order_items add column if not exists reference_unit_price numeric(12,2) not null default 0;
 update public.order_items oi set reference_unit_price=oi.unit_price where reference_unit_price=0;
 
-do $ begin
+do $$ begin
  if not exists (select 1 from pg_constraint where conname='products_reference_not_below_sale') then
   alter table public.products add constraint products_reference_not_below_sale check(reference_price>=price);
  end if;
-end $;
+end $$;
 
 -- Se uma integração ou inserção administrativa omitir o preço de referência,
 -- usa o próprio preço de venda como referência, evitando produtos inválidos.
 create or replace function public.set_product_reference_price() returns trigger
 language plpgsql set search_path=public,pg_temp
-as $ begin
+as $$ begin
  if new.reference_price is null or (new.reference_price=0 and new.price>0) then
   new.reference_price:=new.price;
  end if;
  return new;
-end $;
+end $$;
 drop trigger if exists products_reference_price_default on public.products;
 create trigger products_reference_price_default
 before insert or update of price,reference_price on public.products
