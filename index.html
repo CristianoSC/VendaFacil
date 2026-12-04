@@ -148,21 +148,28 @@
         ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"],
         ["https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js", "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js"]
       ];
-      function loadPdf(index) {
-        if (index >= cdns.length) {
-          console.error("VendaFácil: não foi possível carregar PDF.js de nenhum CDN.");
-          return;
+      window.VENDAFACIL_PDF_READY = new Promise(function (resolve, reject) {
+        function loadPdf(index) {
+          if (index >= cdns.length) {
+            reject(new Error("Não foi possível carregar o leitor PDF.js pelos endereços disponíveis."));
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = cdns[index][0];
+          script.onload = function () {
+            if (window.pdfjsLib) {
+              window.VENDAFACIL_PDF_WORKER = cdns[index][1];
+              resolve(window.pdfjsLib);
+            } else loadPdf(index + 1);
+          };
+          script.onerror = function () { loadPdf(index + 1); };
+          document.head.appendChild(script);
         }
-        const script = document.createElement("script");
-        script.src = cdns[index][0];
-        script.onload = function () {
-          if (window.pdfjsLib) window.VENDAFACIL_PDF_WORKER = cdns[index][1];
-          else loadPdf(index + 1);
-        };
-        script.onerror = function () { loadPdf(index + 1); };
-        document.head.appendChild(script);
-      }
-      loadPdf(0);
+        loadPdf(0);
+      });
+      window.VENDAFACIL_PDF_READY.catch(function (error) {
+        console.error("VendaFácil PDF.js:", error);
+      });
     })();
   </script>
   <script type="module" src="./app.js"></script>
