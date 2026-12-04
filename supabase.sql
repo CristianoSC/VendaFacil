@@ -36,6 +36,13 @@ create table if not exists public.orders (
  status text not null default 'pending' check(status in ('pending','confirmed','preparing','ready','completed','cancelled')),
  total numeric(12,2) not null default 0, discount_total numeric(12,2) not null default 0, notes text not null default '', created_at timestamptz not null default now()
 );
+alter table public.orders add column if not exists payment_method text not null default 'a_combinar';
+do $ begin
+ if not exists (select 1 from pg_constraint where conname='orders_payment_method_valid') then
+  alter table public.orders add constraint orders_payment_method_valid check(payment_method in ('a_combinar','pix','dinheiro','cartao'));
+ end if;
+end $;
+
 create table if not exists public.order_items (
  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
  product_id uuid references public.products(id), quantity integer not null check(quantity>0), unit_price numeric(12,2) not null check(unit_price>=0), reference_unit_price numeric(12,2) not null default 0 check(reference_unit_price>=0)
@@ -131,7 +138,8 @@ create policy "expenses admin read" on public.expenses for select to authenticat
 create policy "expenses admin insert" on public.expenses for insert to authenticated with check(public.is_admin() and created_by=auth.uid());
 create policy "expenses admin delete" on public.expenses for delete to authenticated using(public.is_admin());
 
-create or replace function public.place_order(p_items jsonb,p_notes text default '') returns uuid
+drop function if exists public.place_order(jsonb,text);
+create or replace function public.place_order(p_items jsonb,p_notes text default '',p_payment_method text default 'a_combinar') returns uuid
 language plpgsql security definer set search_path=public,pg_temp
 as $$
 declare v_order uuid; v_total numeric(12,2):=0; v_reference_total numeric(12,2):=0; v_discount numeric(12,2):=0; v_item jsonb; v_pid uuid; v_qty int; v_price numeric(12,2); v_reference numeric(12,2); v_stock int;
@@ -140,6 +148,7 @@ begin
  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then raise exception 'Carrinho inválido.'; end if;
  if jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>50 then raise exception 'Carrinho inválido.'; end if;
  if length(coalesce(p_notes,''))>500 then raise exception 'Observação muito longa.'; end if;
+  if p_payment_method is null or p_payment_method not in ('a_combinar','pix','dinheiro','cartao') then raise exception 'Forma de pagamento inválida.'; end if;
  if (select count(distinct item.value->>'product_id') from jsonb_array_elements(p_items) as item(value)) <> jsonb_array_length(p_items) then raise exception 'Remova produtos duplicados do carrinho.'; end if;
  for v_item in select * from jsonb_array_elements(p_items) loop
    v_pid := (v_item->>'product_id')::uuid; v_qty := (v_item->>'quantity')::int;
@@ -151,7 +160,7 @@ begin
    v_total:=v_total+(v_price*v_qty); v_reference_total:=v_reference_total+(v_reference*v_qty);
  end loop;
  v_discount:=greatest(0,v_reference_total-v_total);
- insert into public.orders(customer_id,total,discount_total,notes) values(auth.uid(),v_total,v_discount,coalesce(p_notes,'')) returning id into v_order;
+ insert into public.orders(customer_id,total,discount_total,notes,payment_method) values(auth.uid(),v_total,v_discount,coalesce(p_notes,''),p_payment_method) returning id into v_order;
  for v_item in select * from jsonb_array_elements(p_items) loop
    v_pid := (v_item->>'product_id')::uuid; v_qty := (v_item->>'quantity')::int;
    select price,reference_price into v_price,v_reference from public.products where id=v_pid;
@@ -194,8 +203,8 @@ grant select,insert,update,delete on public.product_costs to authenticated;
 grant select,update on public.profiles to authenticated;
 grant select on public.orders,public.order_items to authenticated;
 grant select,insert,delete on public.expenses to authenticated;
-revoke all on function public.place_order(jsonb,text) from public,anon;
-grant execute on function public.place_order(jsonb,text) to authenticated;
+revoke all on function public.place_order(jsonb,text,text) from public,anon;
+grant execute on function public.place_order(jsonb,text,text) to authenticated;
 revoke all on function public.set_order_status(uuid,text) from public,anon;
 grant execute on function public.set_order_status(uuid,text) to authenticated;
 revoke all on function public.current_role() from public;
