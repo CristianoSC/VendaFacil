@@ -161,7 +161,7 @@ begin
  if length(coalesce(p_notes,''))>500 then raise exception 'Observação muito longa.'; end if;
   if p_payment_method is null or p_payment_method not in ('a_combinar','pix','dinheiro','cartao') then raise exception 'Forma de pagamento inválida.'; end if;
  if p_installments is null or p_installments<1 or p_installments>99 then raise exception 'Quantidade de parcelas inválida.'; end if;
- select admin_validated into v_validated from public.profiles where id=auth.uid();
+ select (admin_validated and role='customer') into v_validated from public.profiles where id=auth.uid();
  if p_payment_method='a_combinar' and not coalesce(v_validated,false) then raise exception 'A opção A combinar está disponível somente para clientes com cadastro validado pelo administrador.'; end if;
  if p_payment_method<>'a_combinar' and p_installments<>1 then raise exception 'Parcelamento disponível somente na opção A combinar.'; end if;
  if (select count(distinct item.value->>'product_id') from jsonb_array_elements(p_items) as item(value)) <> jsonb_array_length(p_items) then raise exception 'Remova produtos duplicados do carrinho.'; end if;
