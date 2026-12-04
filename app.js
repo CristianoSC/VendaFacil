@@ -54,6 +54,7 @@ function detectNfeProducts(lines){const found=[];for(const line of lines){const 
 $("readNfeBtn").onclick=async()=>{
  const file=$("nfePdf").files[0];if(!file)return toast("Selecione um arquivo PDF primeiro.");
  if(!window.pdfjsLib)return toast("Não foi possível carregar o leitor de PDF. Atualize a página e tente novamente.");
+ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  const btn=$("readNfeBtn");btn.disabled=true;$("nfeStatus").textContent="Lendo o PDF neste navegador...";
  try{const bytes=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:bytes}).promise;const allLines=[];
  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];for(const item of content.items){if(!item.str?.trim())continue;const y=item.transform?.[5]??0;let g=groups.find(x=>Math.abs(x.y-y)<2.5);if(!g){g={y,items:[]};groups.push(g);}g.items.push({x:item.transform?.[4]??0,s:item.str});}groups.sort((x,y)=>y.y-x.y);for(const g of groups){const line=g.items.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim();if(line)allLines.push(line);}}
