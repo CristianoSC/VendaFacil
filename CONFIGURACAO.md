@@ -15,14 +15,21 @@ O repositório GitHub guarda o código-fonte. O Supabase fornece banco de dados 
 4. Em **Project Settings → API** (ou **Connect**), copie a **Project URL** e a chave pública **publishable** ou **anon** legada.
 5. Nunca use `service_role`, `sb_secret`, senha ou token privado no aplicativo.
 
-## 2. Publicar pela Cloudflare usando o GitHub
-1. Mantenha o repositório `CristianoSC/VendaFacil` e a branch `main`.
-2. Na Cloudflare, conecte o repositório em **Workers & Pages** e configure hospedagem de arquivos estáticos.
-3. Use a raiz do repositório como diretório do projeto e diretório de saída dos arquivos estáticos, conforme os campos disponíveis.
-4. Se houver **Build command**, deixe vazio quando permitido. Não crie API token nem variável de ambiente para o Supabase nesta etapa.
-5. Conclua a implantação e aguarde a Cloudflare fornecer o endereço HTTPS.
+## 2. Publicar pela Cloudflare Pages usando o GitHub
+**Para este projeto, use Cloudflare Pages (site estático), não o fluxo Workers Builds.** O VendaFácil é HTML, CSS e JavaScript estáticos e não precisa de um Worker com comando Wrangler.
 
-A interface da Cloudflare pode variar entre Pages e Workers Builds. Se a tela não oferecer claramente publicação de arquivos estáticos, pare e informe os campos exibidos; não invente comandos nem preencha valores de token.
+1. Na Cloudflare, abra **Workers & Pages** → **Create application**.
+2. Se aparecer a escolha, selecione **Pages** ou **Continue to Pages** (não crie um Worker).
+3. Escolha **Connect to Git** / **Import an existing Git repository**, autorize o GitHub e selecione `CristianoSC/VendaFacil`.
+4. Na configuração de build, selecione **None** ou nenhum framework.
+5. Deixe **Build command** vazio, se permitido. Se o formulário exigir um comando, use `exit 0`.
+6. Em **Build output directory**, informe `.` (ponto), pois o `index.html` está na raiz do repositório.
+7. Em **Root directory / Path**, mantenha a raiz padrão do repositório (`/` ou vazio, conforme a tela).
+8. Selecione a branch de produção `main` e clique em **Save and Deploy**.
+
+A Cloudflare Pages deve fornecer um endereço HTTPS terminado em `.pages.dev`. Não é necessário criar API token, variável de ambiente ou chave Supabase na etapa de hospedagem. Não preencha o fluxo de **Workers Builds** com comandos Wrangler: se a tela mostrar **Deploy command** ou pedir configuração de Worker, volte e escolha Pages.
+
+Documentação oficial: [Cloudflare Pages — configuração de build](https://developers.cloudflare.com/pages/configuration/build-configuration/) e [integração Git](https://developers.cloudflare.com/pages/get-started/git-integration/).
 
 ## 3. Conectar o aplicativo ao banco
 1. Abra o endereço HTTPS publicado.
