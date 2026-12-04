@@ -27,7 +27,7 @@ do $$ begin
  end if;
 end $$;
 alter table public.products add column if not exists reference_price numeric(12,2);
-update public.products set reference_price=price where reference_price is null;
+update public.products set reference_price=price where reference_price is null or (reference_price=0 and price>0);
 alter table public.products alter column reference_price set not null;
 alter table public.products alter column reference_price set default 0;
 
@@ -49,6 +49,21 @@ do $ begin
   alter table public.products add constraint products_reference_not_below_sale check(reference_price>=price);
  end if;
 end $;
+
+-- Se uma integração ou inserção administrativa omitir o preço de referência,
+-- usa o próprio preço de venda como referência, evitando produtos inválidos.
+create or replace function public.set_product_reference_price() returns trigger
+language plpgsql set search_path=public,pg_temp
+as $ begin
+ if new.reference_price is null or (new.reference_price=0 and new.price>0) then
+  new.reference_price:=new.price;
+ end if;
+ return new;
+end $;
+drop trigger if exists products_reference_price_default on public.products;
+create trigger products_reference_price_default
+before insert or update of price,reference_price on public.products
+for each row execute function public.set_product_reference_price();
 
 create table if not exists public.expenses (
  id uuid primary key default gen_random_uuid(), description text not null,
