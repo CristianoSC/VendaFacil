@@ -52,20 +52,36 @@ function renderNfeRows(){
   document.querySelectorAll("[data-nfe-remove]").forEach(el=>el.onclick=()=>{nfeDraftRows.splice(Number(el.dataset.nfeRemove),1);renderNfeRows()});
 }
 function detectNfeProducts(lines){
- const found=[];
- const patterns=[
-  /^(\S{1,24})\s+(.+?)\s+(\d{6,10})\s+(\d{1,3})\s+(\d{3,4})\s+([A-Z]{1,5})\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)/i,
-  /^\d{1,3}\s+(\S{1,24})\s+(.+?)\s+(\d{6,10})\s+(\d{1,3})\s+(\d{3,4})\s+([A-Z]{1,5})\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)/i
- ];
- for(const line of lines){
-  const clean=String(line).replace(/\s+/g," ").trim();
-  let m=null;
-  for(const pattern of patterns){m=clean.match(pattern);if(m)break;}
+ const found=[],seen=new Set();
+ const units=new Set(["UN","UND","UNID","PC","PÇ","PCA","CX","KIT","JG","FR","LT","ML","KG","G","PAR"]);
+ for(const raw of lines){
+  const line=String(raw).replace(/\\s+/g," ").trim();
+  if(!line)continue;
+  const m=line.match(/^(?:\\d{1,3}\\s+)?(\\d{4,8})\\s+(.+)$/);
   if(!m)continue;
-  const sku=m[1],name=m[2].trim(),qty=nfeNumber(m[7]),unit=nfeNumber(m[8]);
-  if(name.length>2&&qty>0&&unit>=0&&!found.some(x=>x.sku===sku)){
-   found.push({sku,name,stock:Math.round(qty),cost:Number(unit.toFixed(2)),reference:"",price:""});
+  const sku=m[1];
+  if(seen.has(sku))continue;
+  const tokens=m[2].split(" ").filter(Boolean);
+  const unitIndex=tokens.findIndex(t=>units.has(t.toUpperCase().replace(/[.,]$/,"")));
+  let nameEnd=unitIndex;
+  if(nameEnd<0)nameEnd=tokens.findIndex(t=>/^\\d{8}$/.test(t));
+  if(nameEnd<1)continue;
+  const name=tokens.slice(0,nameEnd).join(" ").replace(/\\s+/g," ").trim();
+  const numeric=[];
+  if(unitIndex>=0){
+   for(let j=unitIndex+1;j<tokens.length;j++){
+    if(/^\\d+(?:[.,]\\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
+   }
+  }else{
+   for(let j=nameEnd+1;j<tokens.length;j++){
+    if(/^\\d+(?:[.,]\\d+)?$/.test(tokens[j]))numeric.push(nfeNumber(tokens[j]));
+   }
   }
+  if(name.length<3||numeric.length<3)continue;
+  let qty=numeric[0],cost=numeric[1];
+  if(!(qty>0&&cost>=0))continue;
+  found.push({sku,name,stock:Math.round(qty),cost:Number(cost.toFixed(2)),reference:"",price:""});
+  seen.add(sku);
  }
  return found;
 }
