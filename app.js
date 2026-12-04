@@ -41,6 +41,11 @@ function parseCsv(text){
   if(rows.length<2)throw new Error("A planilha precisa ter cabeçalho e ao menos um produto.");
   const headers=rows.shift().map(x=>x.trim().toLowerCase());return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()])));
 }
+$("downloadCsvTemplate").onclick=()=>{
+  const csv="name,brand,category,sku,price,stock,size,image_url,description,cost\\nExemplo,O Boticário,Perfume,SKU-001,89.90,10,100 ml,,Descrição do produto,45.00";
+  const url=URL.createObjectURL(new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="modelo-catalogo-vendafacil.csv";a.click();URL.revokeObjectURL(url);
+};
 $("importCsvBtn").onclick=async()=>{
   const file=$("catalogCsv").files[0];if(!file)return toast("Escolha um arquivo CSV primeiro.");
   const btn=$("importCsvBtn");btn.disabled=true;let added=0,updated=0,failed=0;
