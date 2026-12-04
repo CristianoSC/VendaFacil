@@ -1,17 +1,14 @@
 # VendaFácil — configuração e ativação
 
 ## Situação do projeto
-O repositório GitHub guarda o código-fonte. O Supabase fornece banco de dados e autenticação. A Cloudflare hospeda a aplicação web/PWA. A publicação e a sincronização entre aparelhos só estarão ativas depois de concluir as etapas abaixo.
+O repositório GitHub guarda o código-fonte e o arquivo `supabase.sql`. O Supabase fornece banco de dados e autenticação. A Cloudflare hospeda a aplicação web/PWA. A publicação e a sincronização entre aparelhos só estarão ativas depois de concluir as etapas abaixo.
 
-**Importante:** por decisão de segurança e organização, estes arquivos não ficam na raiz do repositório público: `config.js`, `supabase.sql` e `modelo-catalogo.csv`.
-- A URL e a chave pública do Supabase são informadas na tela inicial e ficam salvas no navegador/aparelho.
-- O SQL é executado separadamente no SQL Editor do Supabase, usando o arquivo `VendaFacil-supabase-atualizado.sql` fornecido fora do GitHub.
-- O modelo CSV é gerado pelo próprio aplicativo no botão **Baixar modelo CSV**.
+O arquivo `supabase.sql` está na raiz do repositório e pode ser consultado/baixado diretamente pelo GitHub. O modelo CSV é gerado pelo próprio aplicativo no botão **Baixar modelo CSV**. A configuração Supabase é informada na tela inicial e fica salva no navegador/aparelho.
 
 ## 1. Configurar o Supabase
 1. Abra seu projeto no Supabase (o plano Free pode servir para iniciar).
 2. Abra **SQL Editor**.
-3. Cole e execute todo o conteúdo do arquivo SQL fornecido separadamente. Não envie esse arquivo ao repositório público.
+3. Abra o arquivo `supabase.sql` na raiz deste repositório, copie todo o conteúdo e execute no SQL Editor. O arquivo não contém chaves nem credenciais e fica versionado junto ao código.
 4. Em **Project Settings → API** (ou **Connect**), copie a **Project URL** e a chave pública **publishable** ou **anon** legada.
 5. Nunca use `service_role`, `sb_secret`, senha ou token privado no aplicativo.
 
@@ -66,4 +63,4 @@ where email='SEU_EMAIL_DE_CADASTRO';
 - Relatórios são gerenciais e não substituem controle contábil/fiscal.
 
 ## Arquivos no repositório
-`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, ícones e `_headers`. Os arquivos SQL e cópias locais de configuração permanecem fora do repositório público.
+`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, ícones, `_headers` e `supabase.sql`. O modelo CSV é gerado pelo aplicativo; não é necessário manter um arquivo de configuração com credenciais no repositório.
